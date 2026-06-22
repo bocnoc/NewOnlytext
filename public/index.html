@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trình Đọc Báo Siêu Nhẹ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-container">
+            <h1>📰 Trình Đọc Nhẹ</h1>
+            <form id="url-form">
+                <input type="url" id="url-input" placeholder="Nhập link bài báo (VD: vnexpress.net/...)" required>
+                <button type="submit">Đọc</button>
+            </form>
+            <button id="theme-toggle" aria-label="Đổi giao diện">🌙</button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <div id="welcome-message" class="state-message">
+            <h2>Chào mừng đến với Trình Đọc Báo Siêu Nhẹ</h2>
+            <p>Trang web này giúp bạn tải nội dung bài báo một cách nhanh chóng, lược bỏ hoàn toàn quảng cáo, hình ảnh nặng và các thành phần không cần thiết. Cực kỳ tối ưu cho điện thoại có mạng yếu.</p>
+            <p>Hãy dán một đường link vào ô bên trên để bắt đầu!</p>
+        </div>
+
+        <div id="loading-spinner" class="state-message hidden">
+            <div class="spinner"></div>
+            <p>Đang tải và trích xuất nội dung...</p>
+        </div>
+
+        <div id="error-message" class="state-message hidden">
+            <p id="error-text">Đã xảy ra lỗi khi tải bài viết.</p>
+        </div>
+
+        <article id="article-container" class="hidden">
+            <h1 id="article-title"></h1>
+            <div id="article-meta">
+                <span id="article-byline"></span>
+                <span id="article-site"></span>
+            </div>
+            <div id="article-content"></div>
+        </article>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
