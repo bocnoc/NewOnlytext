@@ -2,7 +2,6 @@ const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
 const { JSDOM } = require('jsdom');
-const { Readability } = require('@mozilla/readability');
 const path = require('path');
 
 const app = express();
@@ -34,33 +33,77 @@ app.get('/api/read', async (req, res) => {
             url: targetUrl
         });
 
-        // Remove scripts, stylesheets, and noscript tags before passing to Readability
-        // This makes parsing faster and sometimes more accurate
         const document = doc.window.document;
-        const elementsToRemove = document.querySelectorAll('script, style, noscript, link[rel="stylesheet"]');
+
+        // 1. Remove heavy, unsafe, or non-text elements
+        const elementsToRemove = document.querySelectorAll(
+            'script, style, link[rel="stylesheet"], noscript, iframe, video, audio, canvas, svg, embed, object, map, area, picture, source'
+        );
         elementsToRemove.forEach(el => el.remove());
 
-        // Extract content using Readability
-        const reader = new Readability(document);
-        const article = reader.parse();
+        // 2. Replace images with text placeholders
+        const images = document.querySelectorAll('img');
+        images.forEach(img => {
+            const altText = img.getAttribute('alt') || '';
+            const titleText = img.getAttribute('title') || '';
+            const desc = altText || titleText;
+            
+            const placeholder = document.createElement('span');
+            placeholder.className = 'text-image-placeholder';
+            // Make the placeholder look slightly distinct
+            placeholder.style.color = '#888';
+            placeholder.style.fontStyle = 'italic';
+            placeholder.style.fontSize = '0.9em';
+            placeholder.textContent = desc ? ` [Ảnh: ${desc}] ` : ' [Ảnh] ';
+            
+            img.parentNode.replaceChild(placeholder, img);
+        });
 
-        if (!article) {
-             return res.status(500).json({ error: 'Could not parse article from this URL.' });
-        }
+        // 3. Remove inline styles, classes, ids, and interactive attributes from ALL remaining elements
+        const allElements = document.querySelectorAll('*');
+        allElements.forEach(el => {
+            el.removeAttribute('style');
+            el.removeAttribute('class');
+            el.removeAttribute('id');
+            
+            // Remove event handlers (onclick, onload, etc.)
+            const attrs = Array.from(el.attributes);
+            for (let attr of attrs) {
+                if (attr.name.toLowerCase().startsWith('on')) {
+                    el.removeAttribute(attr.name);
+                }
+            }
+        });
+
+        // 4. Convert relative links to absolute links
+        // Because we extract innerHTML, relative links would otherwise be resolved against our proxy domain
+        const links = document.querySelectorAll('a');
+        links.forEach(a => {
+            if (a.href) {
+                if (a.href.startsWith('javascript:')) {
+                    a.removeAttribute('href'); // Remove javascript links since we stripped JS
+                } else {
+                    a.setAttribute('href', a.href); // a.href gets the absolute URL from JSDOM
+                }
+            }
+        });
+
+        // 5. Extract body content
+        const pageTitle = document.title || 'Trang web không có tiêu đề';
+        const cleanBody = document.body.innerHTML;
 
         res.json({
-            title: article.title,
-            content: article.content,
-            textContent: article.textContent,
-            length: article.length,
-            siteName: article.siteName,
-            byline: article.byline,
+            title: pageTitle,
+            content: cleanBody,
             url: targetUrl
         });
 
     } catch (error) {
         console.error('Error fetching/parsing URL:', error.message);
-        res.status(500).json({ error: 'Failed to fetch or parse the requested URL. It might be blocking access or invalid.' });
+        if (error.response) {
+            console.error('Response status:', error.response.status);
+        }
+        res.status(500).json({ error: `Lỗi tải trang: ${error.message}. (Trang web có thể chặn IP hoặc link không tồn tại)` });
     }
 });
 

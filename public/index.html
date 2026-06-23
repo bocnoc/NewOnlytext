@@ -9,9 +9,18 @@
 <body>
     <header class="app-header">
         <div class="header-container">
-            <h1>📰 Trình Đọc Nhẹ</h1>
+            <a href="/" id="home-link" style="text-decoration: none; color: inherit;">
+                <h1>📰 Trình Đọc Nhẹ</h1>
+            </a>
             <form id="url-form">
-                <input type="url" id="url-input" placeholder="Nhập link bài báo (VD: vnexpress.net/...)" required>
+                <input type="text" id="url-input" list="popular-sites" placeholder="Nhập link hoặc từ khóa tìm kiếm..." required>
+                <datalist id="popular-sites">
+                    <option value="vnexpress.net">VnExpress</option>
+                    <option value="tuoitre.vn">Tuổi Trẻ</option>
+                    <option value="baomoi.com">Báo Mới</option>
+                    <option value="dantri.com.vn">Dân Trí</option>
+                    <option value="thanhnien.vn">Thanh Niên</option>
+                </datalist>
                 <button type="submit">Đọc</button>
             </form>
             <button id="theme-toggle" aria-label="Đổi giao diện">🌙</button>
